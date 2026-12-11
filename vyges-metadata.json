@@ -14,7 +14,7 @@
     "digital"
   ],
   "created": "2026-04-19T06:12:08Z",
-  "updated": "2026-04-19T06:12:08Z",
+  "updated": "2026-12-07T03:16:41Z",
   "source": {
     "type": "git",
     "url": "https://github.com/lowRISC/opentitan",
@@ -54,7 +54,7 @@
       "direction": "slave",
       "protocol": "TL-UL",
       "port": "tl_i",
-      "width": 384,
+      "width": 109,
       "description": "Incoming TileLink payload."
     },
     {
@@ -62,16 +62,258 @@
       "direction": "master",
       "protocol": "TL-UL",
       "port": "tl_o",
-      "width": 384,
+      "width": 66,
       "description": "Outgoing TileLink payload."
     },
     {
       "type": "interrupt",
       "direction": "output",
-      "protocol": "generic",
-      "port": "intg_err_o",
+      "protocol": "level",
+      "port": "intr_es_entropy_valid_o",
       "width": 1,
-      "description": "Integrity error output signal."
+      "description": "Asserted when entropy source bits are available for firmware for consumption via !!ENTROPY_DATA register as indicated in the !!ENTROPY_DATA_VALID register. (event interrupt)",
+      "irq": {
+        "kind": "event",
+        "state": {
+          "register": "INTR_STATE",
+          "lsb": 0
+        },
+        "enable": {
+          "register": "INTR_ENABLE",
+          "lsb": 0
+        },
+        "test": {
+          "register": "INTR_TEST",
+          "lsb": 0
+        }
+      }
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_es_health_test_failed_o",
+      "width": 1,
+      "description": "Asserted whenever the main state machine is in the alert state, e.g., due to health tests failing and reaching the threshold value configured in !!ALERT_THRESHOLD. (event interrupt)",
+      "irq": {
+        "kind": "event",
+        "state": {
+          "register": "INTR_STATE",
+          "lsb": 1
+        },
+        "enable": {
+          "register": "INTR_ENABLE",
+          "lsb": 1
+        },
+        "test": {
+          "register": "INTR_TEST",
+          "lsb": 1
+        }
+      }
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_es_observe_fifo_ready_o",
+      "width": 1,
+      "description": "Asserted when the observe FIFO has filled to the configured threshold level (see !!OBSERVE_FIFO_THRESH). (event interrupt)",
+      "irq": {
+        "kind": "event",
+        "state": {
+          "register": "INTR_STATE",
+          "lsb": 2
+        },
+        "enable": {
+          "register": "INTR_ENABLE",
+          "lsb": 2
+        },
+        "test": {
+          "register": "INTR_TEST",
+          "lsb": 2
+        }
+      }
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_es_fatal_err_o",
+      "width": 1,
+      "description": "Asserted when an fatal error condition is met, e.g., upon FIFO errors, or if an illegal state machine state is reached. (event interrupt)",
+      "irq": {
+        "kind": "event",
+        "state": {
+          "register": "INTR_STATE",
+          "lsb": 3
+        },
+        "enable": {
+          "register": "INTR_ENABLE",
+          "lsb": 3
+        },
+        "test": {
+          "register": "INTR_TEST",
+          "lsb": 3
+        }
+      }
+    },
+    {
+      "name": "alerts",
+      "type": "alert",
+      "protocol": "prim_alert",
+      "description": "Alert senders: recov_alert, fatal_alert",
+      "signals": [
+        {
+          "name": "alert_rx_i",
+          "direction": "input",
+          "width": 8
+        },
+        {
+          "name": "alert_tx_o",
+          "direction": "output",
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_hw_if",
+      "type": "signal",
+      "protocol": "entropy_src_pkg::entropy_src_hw_if",
+      "description": "req_rsp rsp",
+      "signals": [
+        {
+          "name": "entropy_src_hw_if_i",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "entropy_src_hw_if_o",
+          "direction": "output",
+          "width": 386
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_rng_enable",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Signal through which entropy_src enables the noise source. entropy_src will keep this signal high as long as it expects the noise source to operate. This is *not* a flow control signal through which entropy_src would exert backpressure on the noise source; rather this signal stays high while entropy_src is enabled.",
+      "signals": [
+        {
+          "name": "entropy_src_rng_enable_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_rng_valid",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Acknowledgement signal from the noise source. When '1', it indicates that the `entropy_src_rng_bit` data is valid and ready to be consumed.",
+      "signals": [
+        {
+          "name": "entropy_src_rng_valid_i",
+          "direction": "input",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_rng_bits",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Output data bus carrying the raw entropy bits from the noise source. These bits are valid when `entropy_src_rng_valid` is asserted. The width is determined by `RngBusWidth` parametrization.",
+      "signals": [
+        {
+          "name": "entropy_src_rng_bits_i",
+          "direction": "input",
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_xht_valid",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Valid signal for the external health test interface. When asserted, it indicates that `entropy_src_xht_bits`, `entropy_src_xht_bit_sel`, and `entropy_src_xht_meta` are valid for consumption by the external health test.",
+      "signals": [
+        {
+          "name": "entropy_src_xht_valid_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_xht_bits",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Carries the raw entropy data from the entropy source to be consumed by the external health test module. The data on this bus is valid when `entropy_src_xht_valid` is asserted. The width is determined by `RngBusWidth` parametrization.",
+      "signals": [
+        {
+          "name": "entropy_src_xht_bits_o",
+          "direction": "output",
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_xht_bit_sel",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Provides bit selection information for the raw entropy data. It specifies which specific bit or subset of bits from `entropy_src_xht_bit` should be used. The width is determined by `RngBusBitSelWidth` parametrization.",
+      "signals": [
+        {
+          "name": "entropy_src_xht_bit_sel_o",
+          "direction": "output",
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_xht_health_test_window",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Provides the window size of the health in bits.",
+      "signals": [
+        {
+          "name": "entropy_src_xht_health_test_window_o",
+          "direction": "output",
+          "width": 18
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_xht_meta",
+      "type": "signal",
+      "protocol": "entropy_src_pkg::entropy_src_xht_meta",
+      "description": "req_rsp req",
+      "signals": [
+        {
+          "name": "entropy_src_xht_meta_i",
+          "direction": "input",
+          "width": 35
+        },
+        {
+          "name": "entropy_src_xht_meta_o",
+          "direction": "output",
+          "width": 37
+        }
+      ]
+    },
+    {
+      "name": "rng_fips",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "uni req",
+      "signals": [
+        {
+          "name": "rng_fips_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
     }
   ],
   "parameters": [
@@ -132,24 +374,73 @@
   },
   "dependencies": [
     {
-      "name": "prim_assert",
-      "type": "library",
-      "description": "Assertion library for design verification."
+      "name": "opentitan-kmac",
+      "type": "ip",
+      "fileset": "lowrisc:ip:sha3"
     },
     {
-      "name": "tlul_pkg",
-      "type": "bus",
-      "description": "TileLink Ultra-Lite package for bus communication."
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:assert"
     },
     {
-      "name": "entropy_src_reg_pkg",
-      "type": "library",
-      "description": "Package containing register definitions for entropy source."
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:count"
     },
     {
-      "name": "entropy_src_ack_sm_pkg",
-      "type": "library",
-      "description": "Package defining state machine for acknowledgment handling."
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:edge_detector"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:lfsr"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:macros"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:max_tree"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:mubi"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:sparse_fsm"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:sum_tree"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:util"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "rtl"
+    },
+    {
+      "name": "opentitan-tlul",
+      "type": "ip",
+      "fileset": "rtl"
+    },
+    {
+      "name": "lowrisc:virtual_constants:top_pkg",
+      "type": "virtual"
     }
   ],
   "test": {
@@ -209,7 +500,7 @@
           "width": 1,
           "access": "RW1C",
           "reset": "0x0",
-          "description": "Asserted when entropy source bits are available for firmware for consumption via !!ENTROPY_DATA register."
+          "description": "Asserted when entropy source bits are available for firmware for consumption via !!ENTROPY_DATA register as indicated in the !!ENTROPY_DATA_VALID register."
         },
         {
           "name": "es_health_test_failed",
@@ -417,7 +708,7 @@
       "access": "RW",
       "description": "Configuration register",
       "width": 32,
-      "reset": "0x999999",
+      "reset": "0x990999",
       "regwen": "REGWEN",
       "fields": [
         {
@@ -426,7 +717,7 @@
           "width": 4,
           "access": "RW",
           "reset": "0x9",
-          "description": "Setting this field to `kMultiBitBool4True` selects the mode targeting FIPS/CC compliance (in short FIPS mode) with hardware conditioning enabled. The ENTROPY_SRC block will use the FIPS_WINDOW value of the !!HEALTH_TEST_WINDOWS register. Whether the ENTROPY_SRC block is indeed running with the configuration used for FIPS/CC validation is under the control of firmware. Thus, firmware must explicitly mark the produced entropy as FIPS qualified using the !!CONF.FIPS_FLAG field. Note that the hardware conditioning can still be disabled in FIPS mode by setting both !!ENTROPY_CONTROL.ES_ROUTE and !!ENTROPY_CONTROL.ES_TYPE fields to `kMultiBitBool4True`. However, no entropy is being passed to the block hardware interface in this mode."
+          "description": "Setting this field to `kMultiBitBool4True` selects the mode targeting FIPS/CC compliance (in short FIPS mode) with hardware conditioning enabled. The ENTROPY_SRC block will use the FIPS_WINDOW value of the !!HEALTH_TEST_WINDOWS register. Whether the ENTROPY_SRC block is indeed running with the configuration used for FIPS/CC validation is under the control of firmware. Thus, firmware must explicitly mark the produced entropy as FIPS qualified using the !!CONF.FIPS_FLAG field."
         },
         {
           "name": "FIPS_FLAG",
@@ -437,8 +728,16 @@
           "description": "This flag indicates that the ENTROPY_SRC is setup with the configuration used for FIPS/CC validation. Setting this field to `kMultiBitBool4True` will set the FIPS flag for the ENTROPY_SRC block output to true."
         },
         {
-          "name": "RNG_FIPS",
+          "name": "THRESHOLD_SCOPE",
           "lsb": 8,
+          "width": 4,
+          "access": "RW",
+          "reset": "0x9",
+          "description": "This field controls the scope (either by-line or by-sum) of the Adaptive Proportion and the Markov health tests. It has no effect if !!CONF.RNG_BIT_ENABLE is set to `kMultiBitBool4True`, i.e., if the ENTROPY_SRC is operating in single-channel mode."
+        },
+        {
+          "name": "RNG_FIPS",
+          "lsb": 16,
           "width": 4,
           "access": "RW",
           "reset": "0x9",
@@ -446,27 +745,11 @@
         },
         {
           "name": "RNG_BIT_ENABLE",
-          "lsb": 12,
-          "width": 4,
-          "access": "RW",
-          "reset": "0x9",
-          "description": "Setting this field to `kMultiBitBool4True` enables the single RNG bit mode, where only one bit is sampled per symbol."
-        },
-        {
-          "name": "THRESHOLD_SCOPE",
-          "lsb": 16,
-          "width": 4,
-          "access": "RW",
-          "reset": "0x9",
-          "description": "This field controls the scope (either by-line or by-sum) of the Adaptive Proportion and the Markov health tests. It has no effect if !!CONF.RNG_BIT_ENABLE is set to `kMultiBitBool4True`, i.e., if the ENTROPY_SRC is operating in single-channel mode."
-        },
-        {
-          "name": "ENTROPY_DATA_REG_ENABLE",
           "lsb": 20,
           "width": 4,
           "access": "RW",
           "reset": "0x9",
-          "description": "Setting this field to `kMultiBitBool4True` will enable reading entropy values from the !!ENTROPY_DATA register."
+          "description": "Setting this field to `kMultiBitBool4True` enables the single RNG bit mode, where only one bit is sampled per symbol."
         },
         {
           "name": "RNG_BIT_SEL",
@@ -484,28 +767,20 @@
       "access": "RW",
       "description": "Entropy control register",
       "width": 32,
-      "reset": "0x699",
+      "reset": "0x69",
       "regwen": "REGWEN",
       "fields": [
         {
-          "name": "ES_ROUTE",
+          "name": "ENTROPY_DATA_REG_ENABLE",
           "lsb": 0,
           "width": 4,
           "access": "RW",
           "reset": "0x9",
-          "description": "When this field is `kMultiBitBool4False`, the generated entropy will be forwarded out of this module to the hardware interface. Setting this field to `kMultiBitBool4True` routes the generated entropy to the !!ENTROPY_DATA register to be read by firmware. Note that for !!ENTROPY_DATA to become readable, also !!CONF.ENTROPY_DATA_REG_ENABLE needs to be set to `kMultiBitBool4True`."
-        },
-        {
-          "name": "ES_TYPE",
-          "lsb": 4,
-          "width": 4,
-          "access": "RW",
-          "reset": "0x9",
-          "description": "When this field is `kMultiBitBool4False`, the hardware conditioning inside the ENTROPY_SRC block is enabled. Setting this field to `kMultiBitBool4True` will bypass the hardware conditioning. For this to work, also !!ENTROPY_CONTROL.ES_ROUTE needs to be set to `kMultiBitBool4True` to route the unconditioned, raw entropy to the !!ENTROPY_DATA register. Alternatively, the hardware conditioning can be bypassed by setting !!CONF.FIPS_ENABLE to `kMultiBitBool4False`. This enables the bypass / boot-time mode."
+          "description": "Setting this field to `kMultiBitBool4True` will enable reading entropy values from the !!ENTROPY_DATA register."
         },
         {
           "name": "ESFINAL_FIFO_CLEAR_WHILE_DISABLED",
-          "lsb": 8,
+          "lsb": 4,
           "width": 4,
           "access": "RW",
           "reset": "0x6",
@@ -514,8 +789,44 @@
       ]
     },
     {
-      "name": "ENTROPY_DATA",
+      "name": "ENTROPY_DATA_REQUEST",
       "offset": "0x24",
+      "access": "RW",
+      "description": "Entropy data request register",
+      "width": 32,
+      "reset": "0x9",
+      "fields": [
+        {
+          "name": "ENTROPY_DATA_REQUEST",
+          "lsb": 0,
+          "width": 4,
+          "access": "RW",
+          "reset": "0x9",
+          "description": "Firmware can write `kMultiBitBool4True` to this field to request the routing of the next 384-bit seed from the esfinal FIFO to the !!ENTROPY_DATA register. For this to work, !!ENTROPY_CONTROL.ENTROPY_DATA_REG_ENABLE needs to be set to `kMultiBitBool4True`. Otherwise, the request is ignored. If the previous seed has not been read entirely from the !!ENTROPY_DATA register, it is discarded and replaced by the next seed."
+        }
+      ]
+    },
+    {
+      "name": "ENTROPY_DATA_VALID",
+      "offset": "0x28",
+      "access": "RO",
+      "description": "Entropy data valid register",
+      "width": 32,
+      "reset": "0x9",
+      "fields": [
+        {
+          "name": "ENTROPY_DATA_VALID",
+          "lsb": 0,
+          "width": 4,
+          "access": "RO",
+          "reset": "0x9",
+          "description": "When this field is `kMultiBitBool4True`, the !!ENTROPY_DATA register contains a valid 384-bit seed readable by firmware."
+        }
+      ]
+    },
+    {
+      "name": "ENTROPY_DATA",
+      "offset": "0x2c",
       "access": "RO",
       "description": "Entropy data bits",
       "width": 32,
@@ -527,13 +838,13 @@
           "lsb": 0,
           "width": 32,
           "access": "RO",
-          "description": "A read of this register provides generated entropy bits to firmware. For this to work also !!CONF.ENTROPY_DATA_REG_ENABLE needs to be set to `kMultiBitBool4True`."
+          "description": "A read of this register provides generated entropy bits to firmware. For this to work also !!ENTROPY_CONTROL.ENTROPY_DATA_REG_ENABLE needs to be set to `kMultiBitBool4True`."
         }
       ]
     },
     {
       "name": "HEALTH_TEST_WINDOWS",
-      "offset": "0x28",
+      "offset": "0x30",
       "access": "RW",
       "description": "Health test windows register",
       "width": 32,
@@ -560,7 +871,7 @@
     },
     {
       "name": "THRESHOLD_ONEWAY",
-      "offset": "0x2c",
+      "offset": "0x34",
       "access": "RW1S",
       "description": "Threshold one way control register",
       "width": 32,
@@ -578,7 +889,7 @@
     },
     {
       "name": "REPCNT_THRESHOLD",
-      "offset": "0x30",
+      "offset": "0x38",
       "access": "RW",
       "description": "Repetition Count Test threshold register",
       "width": 32,
@@ -598,7 +909,7 @@
     },
     {
       "name": "REPCNTS_THRESHOLD",
-      "offset": "0x34",
+      "offset": "0x3c",
       "access": "RW",
       "description": "Repetition Count Symbol Test threshold register",
       "width": 32,
@@ -618,7 +929,7 @@
     },
     {
       "name": "ADAPTP_HI_THRESHOLD",
-      "offset": "0x38",
+      "offset": "0x40",
       "access": "RW",
       "description": "Adaptive Proportion Test high threshold register",
       "width": 32,
@@ -638,7 +949,7 @@
     },
     {
       "name": "ADAPTP_LO_THRESHOLD",
-      "offset": "0x3c",
+      "offset": "0x44",
       "access": "RW",
       "description": "Adaptive Proportion Test low threshold register",
       "width": 32,
@@ -658,7 +969,7 @@
     },
     {
       "name": "ADAPTPS_THRESHOLD",
-      "offset": "0x40",
+      "offset": "0x48",
       "access": "RW",
       "description": "Adaptive Proportion Symbol Test threshold register",
       "width": 32,
@@ -678,7 +989,7 @@
     },
     {
       "name": "BUCKET_THRESHOLD",
-      "offset": "0x44",
+      "offset": "0x4c",
       "access": "RW",
       "description": "Bucket test threshold register",
       "width": 32,
@@ -698,7 +1009,7 @@
     },
     {
       "name": "MARKOV_HI_THRESHOLD",
-      "offset": "0x48",
+      "offset": "0x50",
       "access": "RW",
       "description": "Markov test high threshold register",
       "width": 32,
@@ -718,7 +1029,7 @@
     },
     {
       "name": "MARKOV_LO_THRESHOLD",
-      "offset": "0x4c",
+      "offset": "0x54",
       "access": "RW",
       "description": "Markov test low threshold register",
       "width": 32,
@@ -738,7 +1049,7 @@
     },
     {
       "name": "EXTHT_HI_THRESHOLD",
-      "offset": "0x50",
+      "offset": "0x58",
       "access": "RW",
       "description": "External health test high threshold register",
       "width": 32,
@@ -758,7 +1069,7 @@
     },
     {
       "name": "EXTHT_LO_THRESHOLD",
-      "offset": "0x54",
+      "offset": "0x5c",
       "access": "RW",
       "description": "External health test low threshold register",
       "width": 32,
@@ -778,7 +1089,7 @@
     },
     {
       "name": "HT_WATERMARK_NUM",
-      "offset": "0x58",
+      "offset": "0x60",
       "access": "RW",
       "description": "Health test watermark number register",
       "width": 32,
@@ -850,7 +1161,7 @@
     },
     {
       "name": "HT_WATERMARK",
-      "offset": "0x5c",
+      "offset": "0x64",
       "access": "RO",
       "description": "Health test watermark register",
       "width": 32,
@@ -869,7 +1180,7 @@
     },
     {
       "name": "REPCNT_TOTAL_FAILS",
-      "offset": "0x60",
+      "offset": "0x68",
       "access": "RO",
       "description": "Repetition Count Test failure counter register",
       "width": 32,
@@ -887,7 +1198,7 @@
     },
     {
       "name": "REPCNTS_TOTAL_FAILS",
-      "offset": "0x64",
+      "offset": "0x6c",
       "access": "RO",
       "description": "Repetition Count Symbol Test failure counter register",
       "width": 32,
@@ -905,7 +1216,7 @@
     },
     {
       "name": "ADAPTP_HI_TOTAL_FAILS",
-      "offset": "0x68",
+      "offset": "0x70",
       "access": "RO",
       "description": "Adaptive Proportion high test failure counter register",
       "width": 32,
@@ -923,7 +1234,7 @@
     },
     {
       "name": "ADAPTP_LO_TOTAL_FAILS",
-      "offset": "0x6c",
+      "offset": "0x74",
       "access": "RO",
       "description": "Adaptive Proportion low test failure counter register",
       "width": 32,
@@ -941,7 +1252,7 @@
     },
     {
       "name": "ADAPTPS_TOTAL_FAILS",
-      "offset": "0x70",
+      "offset": "0x78",
       "access": "RO",
       "description": "Adaptive Proportion Symbol Test failure counter register",
       "width": 32,
@@ -959,7 +1270,7 @@
     },
     {
       "name": "BUCKET_TOTAL_FAILS",
-      "offset": "0x74",
+      "offset": "0x7c",
       "access": "RO",
       "description": "Bucket test failure counter register",
       "width": 32,
@@ -977,7 +1288,7 @@
     },
     {
       "name": "MARKOV_HI_TOTAL_FAILS",
-      "offset": "0x78",
+      "offset": "0x80",
       "access": "RO",
       "description": "Markov high test failure counter register",
       "width": 32,
@@ -995,7 +1306,7 @@
     },
     {
       "name": "MARKOV_LO_TOTAL_FAILS",
-      "offset": "0x7c",
+      "offset": "0x84",
       "access": "RO",
       "description": "Markov low test failure counter register",
       "width": 32,
@@ -1013,7 +1324,7 @@
     },
     {
       "name": "EXTHT_HI_TOTAL_FAILS",
-      "offset": "0x80",
+      "offset": "0x88",
       "access": "RO",
       "description": "External health test high threshold failure counter register",
       "width": 32,
@@ -1031,7 +1342,7 @@
     },
     {
       "name": "EXTHT_LO_TOTAL_FAILS",
-      "offset": "0x84",
+      "offset": "0x8c",
       "access": "RO",
       "description": "External health test low threshold failure counter register",
       "width": 32,
@@ -1049,7 +1360,7 @@
     },
     {
       "name": "ALERT_THRESHOLD",
-      "offset": "0x88",
+      "offset": "0x90",
       "access": "RW",
       "description": "Alert threshold register",
       "width": 32,
@@ -1076,7 +1387,7 @@
     },
     {
       "name": "ALERT_SUMMARY_FAIL_COUNTS",
-      "offset": "0x8c",
+      "offset": "0x94",
       "access": "RO",
       "description": "Alert summary failure counts register",
       "width": 32,
@@ -1094,7 +1405,7 @@
     },
     {
       "name": "ALERT_FAIL_COUNTS",
-      "offset": "0x90",
+      "offset": "0x98",
       "access": "RO",
       "description": "Alert failure counts register",
       "width": 32,
@@ -1161,7 +1472,7 @@
     },
     {
       "name": "EXTHT_FAIL_COUNTS",
-      "offset": "0x94",
+      "offset": "0x9c",
       "access": "RO",
       "description": "External health test alert failure counts register",
       "width": 32,
@@ -1186,7 +1497,7 @@
     },
     {
       "name": "FW_OV_CONTROL",
-      "offset": "0x98",
+      "offset": "0xa0",
       "access": "RW",
       "description": "Firmware override control register",
       "width": 32,
@@ -1213,7 +1524,7 @@
     },
     {
       "name": "FW_OV_SHA3_START",
-      "offset": "0x9c",
+      "offset": "0xa4",
       "access": "RW",
       "description": "Firmware override sha3 block start control register",
       "width": 32,
@@ -1231,7 +1542,7 @@
     },
     {
       "name": "FW_OV_WR_FIFO_FULL",
-      "offset": "0xa0",
+      "offset": "0xa8",
       "access": "RO",
       "description": "Firmware override FIFO write full status register",
       "width": 32,
@@ -1249,7 +1560,7 @@
     },
     {
       "name": "FW_OV_RD_FIFO_OVERFLOW",
-      "offset": "0xa4",
+      "offset": "0xac",
       "access": "RO",
       "description": "Firmware override observe FIFO overflow status",
       "width": 32,
@@ -1267,7 +1578,7 @@
     },
     {
       "name": "FW_OV_RD_DATA",
-      "offset": "0xa8",
+      "offset": "0xb0",
       "access": "RO",
       "description": "Firmware override observe FIFO read register",
       "width": 32,
@@ -1285,7 +1596,7 @@
     },
     {
       "name": "FW_OV_WR_DATA",
-      "offset": "0xac",
+      "offset": "0xb4",
       "access": "WO",
       "description": "Firmware override FIFO write register",
       "width": 32,
@@ -1303,7 +1614,7 @@
     },
     {
       "name": "OBSERVE_FIFO_THRESH",
-      "offset": "0xb0",
+      "offset": "0xb8",
       "access": "RW",
       "description": "Observe FIFO threshold register",
       "width": 32,
@@ -1322,7 +1633,7 @@
     },
     {
       "name": "OBSERVE_FIFO_DEPTH",
-      "offset": "0xb4",
+      "offset": "0xbc",
       "access": "RO",
       "description": "Observe FIFO depth register",
       "width": 32,
@@ -1340,7 +1651,7 @@
     },
     {
       "name": "DEBUG_STATUS",
-      "offset": "0xb8",
+      "offset": "0xc0",
       "access": "RO",
       "description": "Debug status register",
       "width": 32,
@@ -1408,35 +1719,35 @@
     },
     {
       "name": "RECOV_ALERT_STS",
-      "offset": "0xbc",
+      "offset": "0xc4",
       "access": "RW0C",
       "description": "Recoverable alert status register",
       "width": 32,
       "reset": "0x0",
       "fields": [
         {
-          "name": "FIPS_ENABLE_FIELD_ALERT",
+          "name": "MODULE_ENABLE_FIELD_ALERT",
           "lsb": 0,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the FIPS_ENABLE field in the !!CONF register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!MODULE_ENABLE.MODULE_ENABLE field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
-          "name": "ENTROPY_DATA_REG_EN_FIELD_ALERT",
+          "name": "FIPS_ENABLE_FIELD_ALERT",
           "lsb": 1,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the ENTROPY_DATA_REG_ENABLE field in the !!CONF register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!CONF.FIPS_ENABLE field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
-          "name": "MODULE_ENABLE_FIELD_ALERT",
+          "name": "FIPS_FLAG_FIELD_ALERT",
           "lsb": 2,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the MODULE_ENABLE field in the !!MODULE_ENABLE register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!CONF.FIPS_FLAG field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
           "name": "THRESHOLD_SCOPE_FIELD_ALERT",
@@ -1444,15 +1755,15 @@
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the THRESHOLD_SCOPE field in the !!CONF register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!CONF.THRESHOLD_SCOPE field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
-          "name": "THRESHOLD_ONEWAY_FIELD_ALERT",
+          "name": "RNG_FIPS_FIELD_ALERT",
           "lsb": 4,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the !!THRESHOLD_ONEWAY register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!CONF.RNG_FIPS field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
           "name": "RNG_BIT_ENABLE_FIELD_ALERT",
@@ -1460,75 +1771,75 @@
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the RNG_BIT_ENABLE field in the !!CONF register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!CONF.RNG_BIT_ENABLE field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
-          "name": "FW_OV_SHA3_START_FIELD_ALERT",
+          "name": "ENTROPY_DATA_REG_EN_FIELD_ALERT",
+          "lsb": 6,
+          "width": 1,
+          "access": "RW0C",
+          "reset": "0x0",
+          "description": "This bit is set when the !!ENTROPY_CONTROL.ENTROPY_DATA_REG_ENABLE field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+        },
+        {
+          "name": "ESFINAL_FIFO_CLEAR_WHILE_DISABLED_FIELD_ALERT",
           "lsb": 7,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the FW_OV_SHA3_START field in the !!FW_OV_SHA3_START register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!ENTROPY_CONTROL.ESFINAL_FIFO_CLEAR_WHILE_DISABLED field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
-          "name": "FW_OV_MODE_FIELD_ALERT",
+          "name": "ENTROPY_DATA_REQUEST_FIELD_ALERT",
           "lsb": 8,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the FW_OV_MODE field in the !!FW_OV_CONTROL register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!ENTROPY_DATA_REQUEST.ENTROPY_DATA_REQUEST field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
-          "name": "FW_OV_ENTROPY_INSERT_FIELD_ALERT",
+          "name": "THRESHOLD_ONEWAY_FIELD_ALERT",
           "lsb": 9,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the FW_OV_ENTROPY_INSERT field in the !!FW_OV_CONTROL register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
-        },
-        {
-          "name": "ES_ROUTE_FIELD_ALERT",
-          "lsb": 10,
-          "width": 1,
-          "access": "RW0C",
-          "reset": "0x0",
-          "description": "This bit is set when the ES_ROUTE field in the !!ENTROPY_CONTROL register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
-        },
-        {
-          "name": "ES_TYPE_FIELD_ALERT",
-          "lsb": 11,
-          "width": 1,
-          "access": "RW0C",
-          "reset": "0x0",
-          "description": "This bit is set when the ES_TYPE field in the !!ENTROPY_CONTROL register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
-        },
-        {
-          "name": "ES_MAIN_SM_ALERT",
-          "lsb": 12,
-          "width": 1,
-          "access": "RW0C",
-          "reset": "0x0",
-          "description": "This bit is set when the main state machine detects a threshold failure state. Writing a zero resets this status bit."
-        },
-        {
-          "name": "ES_BUS_CMP_ALERT",
-          "lsb": 13,
-          "width": 1,
-          "access": "RW0C",
-          "reset": "0x0",
-          "description": "This bit is set when the internal entropy bus value is equal to the prior valid value on the bus, indicating a possible attack. Writing a zero resets this status bit."
+          "description": "This bit is set when the !!THRESHOLD_ONEWAY.THRESHOLD_ONEWAY field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
           "name": "ES_THRESH_CFG_ALERT",
-          "lsb": 14,
+          "lsb": 10,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
           "description": "This bit is set when the !!ALERT_THRESHOLD register is not configured properly. The upper field must be the exact inverse of the lower field. Writing a zero resets this status bit."
         },
         {
+          "name": "FW_OV_MODE_FIELD_ALERT",
+          "lsb": 11,
+          "width": 1,
+          "access": "RW0C",
+          "reset": "0x0",
+          "description": "This bit is set when the !!FW_OV_CONTROL.FW_OV_MODE field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+        },
+        {
+          "name": "FW_OV_ENTROPY_INSERT_FIELD_ALERT",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW0C",
+          "reset": "0x0",
+          "description": "This bit is set when the !!FW_OV_CONTROL.FW_OV_ENTROPY_INSERT field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+        },
+        {
+          "name": "FW_OV_SHA3_START_FIELD_ALERT",
+          "lsb": 13,
+          "width": 1,
+          "access": "RW0C",
+          "reset": "0x0",
+          "description": "This bit is set when the !!FW_OV_SHA3_START.FW_OV_INSERT_START field is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+        },
+        {
           "name": "ES_FW_OV_WR_ALERT",
-          "lsb": 15,
+          "lsb": 14,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
@@ -1536,35 +1847,27 @@
         },
         {
           "name": "ES_FW_OV_DISABLE_ALERT",
-          "lsb": 16,
+          "lsb": 15,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
           "description": "This bit is set when !!FW_OV_SHA3_START has been set to `kMultiBitBool4False`, without waiting for the bypass packer FIFO to clear. The final entropy entry in the FIFO will not be included in the SHA3 digest. (Rather it will be added to the subsequent SHA3 digest.) To avoid this alert, monitor !!FW_OV_WR_FIFO_FULL before clearing !!FW_OV_SHA3_START. This alert only applies when both !!FW_OV_CONTROL.FW_OV_MODE and !!FW_OV_CONTROL.FW_OV_ENTROPY_INSERT are set to `kMultiBitBool4True`. Writing a zero resets this status bit."
         },
         {
-          "name": "FIPS_FLAG_FIELD_ALERT",
+          "name": "ES_MAIN_SM_ALERT",
+          "lsb": 16,
+          "width": 1,
+          "access": "RW0C",
+          "reset": "0x0",
+          "description": "This bit is set when the main state machine detects a threshold failure state. Writing a zero resets this status bit."
+        },
+        {
+          "name": "ES_BUS_CMP_ALERT",
           "lsb": 17,
           "width": 1,
           "access": "RW0C",
           "reset": "0x0",
-          "description": "This bit is set when the FIPS_FLAG field in the !!CONF register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
-        },
-        {
-          "name": "RNG_FIPS_FIELD_ALERT",
-          "lsb": 18,
-          "width": 1,
-          "access": "RW0C",
-          "reset": "0x0",
-          "description": "This bit is set when the RNG_FIPS field in the !!CONF register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
-        },
-        {
-          "name": "ESFINAL_FIFO_CLEAR_WHILE_DISABLED_FIELD_ALERT",
-          "lsb": 19,
-          "width": 1,
-          "access": "RW0C",
-          "reset": "0x0",
-          "description": "This bit is set when the ESFINAL_FIFO_CLEAR_WHILE_DISABLED field in the !!ENTROPY_CONTROL register is set to a value other than `kMultiBitBool4False` or `kMultiBitBool4True`. Writing a zero resets this status bit."
+          "description": "This bit is set when the internal entropy bus value is equal to the prior valid value on the bus, indicating a possible attack. Writing a zero resets this status bit."
         },
         {
           "name": "POSTHT_ENTROPY_DROP_ALERT",
@@ -1578,7 +1881,7 @@
     },
     {
       "name": "ERR_CODE",
-      "offset": "0xc0",
+      "offset": "0xc8",
       "access": "RO",
       "description": "Hardware detection of error conditions status register",
       "width": 32,
@@ -1684,7 +1987,7 @@
     },
     {
       "name": "ERR_CODE_TEST",
-      "offset": "0xc4",
+      "offset": "0xcc",
       "access": "RW",
       "description": "Test error conditions register",
       "width": 32,
@@ -1702,7 +2005,7 @@
     },
     {
       "name": "MAIN_SM_STATE",
-      "offset": "0xc8",
+      "offset": "0xd0",
       "access": "RO",
       "description": "Main state machine state debug register",
       "width": 32,
@@ -1717,6 +2020,79 @@
           "description": "This is the state of the ENTROPY_SRC main state machine. See the RTL file `entropy_src_main_sm` for the meaning of the values."
         }
       ]
+    }
+  ],
+  "filesets": {
+    "rtl": {
+      "type": "rtl",
+      "files": [
+        "rtl/entropy_src_reg_pkg.sv",
+        "rtl/entropy_src_reg_top.sv",
+        "rtl/entropy_src_watermark_reg.sv",
+        "rtl/entropy_src_field_en.sv",
+        "rtl/entropy_src_cntr_reg.sv",
+        "rtl/entropy_src_ack_sm.sv",
+        "rtl/entropy_src_main_sm.sv",
+        "rtl/entropy_src_repcnt_ht.sv",
+        "rtl/entropy_src_repcnts_ht.sv",
+        "rtl/entropy_src_adaptp_ht.sv",
+        "rtl/entropy_src_adaptps_ht.sv",
+        "rtl/entropy_src_bucket_ht.sv",
+        "rtl/entropy_src_markov_ht.sv",
+        "rtl/entropy_src_enable_delay.sv",
+        "rtl/entropy_src_core.sv",
+        "rtl/entropy_src.sv"
+      ],
+      "depends": [
+        "lowrisc:virtual_constants:top_pkg",
+        "opentitan-prim",
+        "lowrisc:prim:count",
+        "lowrisc:prim:edge_detector",
+        "lowrisc:prim:assert",
+        "lowrisc:prim:lfsr",
+        "lowrisc:prim:sparse_fsm",
+        "lowrisc:prim:macros",
+        "lowrisc:prim:max_tree",
+        "lowrisc:prim:sum_tree",
+        "lowrisc:prim:mubi",
+        "opentitan-tlul",
+        "lowrisc:ip:sha3",
+        "lowrisc:ip:entropy_src_pkg",
+        "lowrisc:ip:entropy_src_ack_sm_pkg",
+        "lowrisc:ip:entropy_src_main_sm_pkg"
+      ]
+    },
+    "lowrisc:ip:entropy_src_pkg": {
+      "type": "rtl",
+      "files": [
+        "rtl/entropy_src_pkg.sv"
+      ],
+      "depends": [
+        "lowrisc:prim:util"
+      ]
+    },
+    "lowrisc:ip:entropy_src_ack_sm_pkg": {
+      "type": "rtl",
+      "files": [
+        "rtl/entropy_src_ack_sm_pkg.sv"
+      ]
+    },
+    "lowrisc:ip:entropy_src_main_sm_pkg": {
+      "type": "rtl",
+      "files": [
+        "rtl/entropy_src_main_sm_pkg.sv"
+      ]
+    }
+  },
+  "top_module": "entropy_src",
+  "clock_domains": [
+    {
+      "name": "clk_i",
+      "clock": "clk_i",
+      "reset": "rst_ni",
+      "reset_polarity": "active_low",
+      "reset_style": "asynchronous",
+      "primary": true
     }
   ]
 }
